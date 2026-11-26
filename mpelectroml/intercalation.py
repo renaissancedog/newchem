@@ -446,8 +446,7 @@ def process_structure(row: str, settings: IntercalationSettings) -> dict:
                            "data": json.dumps([[n, struct] for n, struct in data])})
             status = "first_ion_check_passed"
 
-    data = [(0, host_json)]
-    result["status"] = status
+    result.update({"status": status})
 
     if result["status"] == "first_ion_check_passed":
         status = "intercalating"
