@@ -28,8 +28,10 @@ def read_with_pandas(path: str, key: str, columns: list[str] | None = None) -> p
     df = pd.read_hdf(path, key=key, columns=columns)
     for i, row in df.iterrows():
         visualize_row(row)
+        pass
     df=df.drop(columns=['mp_structure', 'data', 'host_structure', 'Na_structure', 'Li_structure'])
     print(df.describe())
+    print(df)
     return df
 
 def visualize_row(row, output_dir: str = "visuals") -> list[str]:

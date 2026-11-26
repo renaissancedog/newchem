@@ -265,14 +265,14 @@ def build_minimal_stable_host(structure: Structure, settings: IntercalationSetti
     N = num_ions - n_added
     return HostResult("host_structure_found", host_json=host.to(fmt="json"), N=N, full_json=full_relaxed.to(fmt="json"))
 
-def intercalate_step(data: list, initial_structure_json: str,
+def intercalate_step(data: list, host_structure_json: str,
                      settings: IntercalationSettings) -> tuple:
     """
     Inserts one more working ion at the best available void and appends the result.
 
     Args:
         data (list): Trajectory of (N, structure_json) pairs; the last entry is extended.
-        initial_structure_json (str): The original MP structure, used as the framework
+        host_structure_json (str): The calculated host structure, used as the framework
             topology and cell-size reference.
         settings (IntercalationSettings): Run settings.
 
@@ -282,12 +282,12 @@ def intercalate_step(data: list, initial_structure_json: str,
     """
     ion = settings.working_ion
     bulk_energy = settings.bulk_energies[ion]
-    initial_structure = Structure.from_str(initial_structure_json, fmt="json")
+    host_structure = Structure.from_str(host_structure_json, fmt="json")
 
     # Continue from the last computed composition; the new target has one more ion.
     previous_N, previous_json = data[-1]
     previous_structure = Structure.from_str(previous_json, fmt="json")
-    _, previous_energy, previous_structure = _relax(previous_structure, settings, reference_structure=initial_structure)
+    _, previous_energy, previous_structure = _relax(previous_structure, settings, reference_structure=host_structure)
     N = previous_N + 1
 
     candidate_sites = _candidate_sites(previous_structure, settings)
@@ -302,7 +302,7 @@ def intercalate_step(data: list, initial_structure_json: str,
         candidate.append(ion, frac)
 
         candidate_converged, candidate_energy, relaxed = _relax(
-            candidate, settings, reference_structure=initial_structure)
+            candidate, settings, reference_structure=host_structure)
         if not candidate_converged:
             continue
 
@@ -315,7 +315,7 @@ def intercalate_step(data: list, initial_structure_json: str,
     if best_structure is None:
         logger.info("stopped - no best struct")
         return data, previous_N, "intercalated"
-    if cell_growth_exceeded(best_structure, initial_structure, settings.max_cell_growth):
+    if cell_growth_exceeded(best_structure, host_structure, settings.max_cell_growth):
         logger.info("stopped - cell growth exceeded")
         return data, previous_N, "intercalated"
     if best_dE > 0:
@@ -452,9 +452,7 @@ def process_structure(row: str, settings: IntercalationSettings) -> dict:
         status = "intercalating"
         logger.info("starting intercalation")
         while status == "intercalating":
-            data, N, status = intercalate_step(
-                data, mp_structure_json, settings)
-            logger.info(f"{N} {status} {data}")
+            data, N, status = intercalate_step(data, host_json, settings)
             result.update({"N": N, "status": status,
                            "data": json.dumps([[n, struct] for n, struct in data])})
 
