@@ -402,44 +402,40 @@ def process_structure(row: str, settings: IntercalationSettings) -> dict:
         f"{new_ion}_energy_per_atom": np.nan,
         f"{new_ion}_dE": np.nan,
     }
-    # temporary code
-    result = row.to_dict()
-    status = result["status"]
-
     import torch
     logger.info("CUDA"+str(torch.cuda.is_available()))
 
     mp_structure_json=row["mp_structure"]
     structure = Structure.from_str(mp_structure_json, fmt="json")
+
     has_ion = ion in {element.symbol for element in structure.composition.elements}
     data = [(0, mp_structure_json)]
     host_json = ""
     N = 0
 
-    data = result["data"]
-    if isinstance(data, str):
-        data = json.loads(data)
-    N=result["N"]
-    host_json = result["host_structure"]
-
-    if False:
+    if has_ion:
         # The host with least possible # of ions is determined, so we know how much "extra" ions are in the MP structure, before anything is inserted.
-        if status != "host_structure_found":
-            host_result = build_minimal_stable_host(structure, settings)
-            status = host_result.status
+        host_result = build_minimal_stable_host(structure, settings)
+        status = host_result.status
+        if status == "host_structure_found":
             # save to results
             N = host_result.N
             data = [(host_result.N, host_result.full_json)]
             host_json = host_result.host_json
             result.update({"N": N, "host_structure": host_result.host_json, "data": json.dumps([[n, struct] for n, struct in data])})
 
-        if status == "host_structure_found":
             # we begin intercalating from the original MP structure, so we check that structure to see if it's viable
             status, first_ion_dE, _ = screen_first_ion(structure, settings)
             result[f"{ion}_first_dE"] = first_ion_dE
+
+            # if we can insert more ions
             if (status == "first_ion_checked" and first_ion_dE < settings.first_ion_energy_cutoff):
                 status = "first_ion_check_passed"
-    elif False:
+
+            # if we cannot add any more ions
+            if (status == "first_ion_checked" and first_ion_dE >= settings.first_ion_energy_cutoff) or status == "no_voronoi_sites":
+                status="intercalated"
+    else:
         # for MP structures that don't contain the ion, only do the 1st insertion energy check
         status, first_ion_dE, host = screen_first_ion(structure, settings)
         result[f"{ion}_first_dE"] = first_ion_dE
@@ -449,6 +445,7 @@ def process_structure(row: str, settings: IntercalationSettings) -> dict:
             result.update({"N": N, "host_structure": host_json,
                            "data": json.dumps([[n, struct] for n, struct in data])})
             status = "first_ion_check_passed"
+
     data = [(0, host_json)]
     result["status"] = status
 
@@ -591,9 +588,6 @@ def add_intercalation_data_to_df(
 
     logger.info(f"Starting intercalation ({ion} -> {new_ion}) with model '{settings.model_name}'.")
     logger.info(f"Processing DataFrame rows from index {idx_init} to {idx_final - 1}.")
-    already_done = sum(1 for i in range(idx_init, idx_final) if df.at[i, "status"] in skip_statuses)
-    if already_done:
-        logger.info(f"Skipping {already_done} row(s) already completed.")
 
     for i in range(idx_init, idx_final):
         if df.at[i, "status"] in skip_statuses:

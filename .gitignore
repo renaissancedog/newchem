@@ -3,3 +3,4 @@ __pycache__
 MPElectroML.egg-info
 build/
 *.log
+*.poscar

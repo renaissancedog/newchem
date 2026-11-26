@@ -3,12 +3,12 @@
 #SBATCH --job-name=li_extract
 #SBATCH --gres=gpu:a100:1
 #SBATCH --output=run.log
-#SBATCH --ntasks=4              # GPUS_PER_NODE * TASKS_PER_GPU
+#SBATCH --ntasks=3              # GPUS_PER_NODE * TASKS_PER_GPU
 #SBATCH --cpus-per-task=1       # adjust to what get_data.py needs
-#SBATCH -t 2:29:59
+#SBATCH -t 11:59:59
 
 GPUS_PER_NODE=1
-TASKS_PER_GPU=4
+TASKS_PER_GPU=3
 
 pwd
 hostname -f

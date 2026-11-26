@@ -28,13 +28,12 @@ from mpelectroml.utils import get_api_key, setup_logging, HDF5_KEY_INTERCALATION
 
 # --- Configuration ---
 FILE_DIRPATH = "."
-MATERIALS_HDF5 = "all.h5"
-OUTPUT_FILENAME = "Li_Na_intercalation_data.h5"
+MATERIALS_HDF5 = "materials.h5"
+OUTPUT_FILENAME = "Li_Na_intercalation.h5"
 
 # Materials Project query.
-MP_SUMMARY_FIELDS = ["material_id", "structure", "formula_pretty",
-                     "energy_per_atom", "energy_above_hull"]
-MP_SEARCH_FILTERS = {"theoretical": False, "energy_above_hull": (0, 0.1)}
+MP_SUMMARY_FIELDS = ["material_id", "structure", "formula_pretty", "theoretical", "energy_per_atom", "energy_above_hull"]
+MP_SEARCH_FILTERS = {}
 
 SKIP_MP_RETRIEVAL = True   # reuse MATERIALS_HDF5 instead of querying MP
 
@@ -100,9 +99,11 @@ def run_analysis_workflow():
     df = df.sort_values(["num_sites", "material_id"], kind="stable").reset_index(drop=True)
 
     # temporary code to test intercalation
-    df = df[df["Li_first_dE"] <-1.5]
-    random_array = [20, 30, 79, 130, 171, 366, 421, 442, 540, 547, 568, 671, 737, 839, 890, 1054, 1072, 1116, 1494, 1499, 1712, 1776, 1852, 1928, 1970, 2006, 2015, 2028, 2098, 2134]
-    df = df.iloc[[i for i in random_array if i < len(df)]].reset_index(drop=True)
+    #df = df[df["Li_first_dE"] <-1.5]
+    ids = ["mp-19017", "mp-25411", "mp-22584"]
+    df = df[df["material_id"].isin(ids)].reset_index(drop=True)
+    #random_array = [20, 30, 79, 130, 171, 366, 421, 442, 540, 547, 568, 671, 737, 839, 890, 1054, 1072, 1116, 1494, 1499, 1712, 1776, 1852, 1928, 1970, 2006, 2015, 2028, 2098, 2134]
+    #df = df.iloc[[i for i in random_array if i < len(df)]].reset_index(drop=True)
 
     output_filename = OUTPUT_FILENAME
     if SHARD_COUNT > 1:
