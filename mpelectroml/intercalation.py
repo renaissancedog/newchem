@@ -172,7 +172,7 @@ def screen_first_ion(structure: Structure, settings: IntercalationSettings) -> t
 
     converged, base_energy, relaxed = _relax(structure, settings)
     if not converged:
-        return "mp_relax_error", float("nan"), float("inf"), None
+        return "mp_relax_error", float("nan"), None
 
     candidate_sites = _candidate_sites(relaxed, settings)
     best_dE = float("inf")
